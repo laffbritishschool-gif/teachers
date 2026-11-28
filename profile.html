@@ -149,8 +149,8 @@ async function load(){
           <div class="info-row"><span>Profile Created</span><strong>${t.created_at?new Date(t.created_at).toLocaleDateString():'—'}</strong></div>
         </div>
         <div class="profile-actions">
-          <a class="btn secondary" href="classes.html">View My Classes</a>
-          <a class="btn secondary" href="timetable.html">View Timetable</a>
+          <a class="btn secondary" href="classes">View My Classes</a>
+          <a class="btn secondary" href="timetable">View Timetable</a>
         </div>
         <div class="profile-note">Teacher profile details are managed by the school administrator. Contact the school office when your name, staff ID, email or phone number needs to be changed.</div>
       </section>
@@ -164,7 +164,7 @@ async function load(){
 try{
   user=await withTimeout(requireTeacher(),12000);
   if(user)await load();
-}catch(e){console.error(e);if(user){render(`<div class="profile-page"><section class="profile-card profile-empty"><h2>Profile could not be loaded</h2><p>${esc(e.message||'Please refresh and try again.')}</p><a class="btn" href="profile.html">Try Again</a></section></div>`)}toast(e.message||'Could not load your profile.','error')}finally{hideLoader()}
+}catch(e){console.error(e);if(user){render(`<div class="profile-page"><section class="profile-card profile-empty"><h2>Profile could not be loaded</h2><p>${esc(e.message||'Please refresh and try again.')}</p><a class="btn" href="profile">Try Again</a></section></div>`)}toast(e.message||'Could not load your profile.','error')}finally{hideLoader()}
 </script>
 </body>
 </html>
