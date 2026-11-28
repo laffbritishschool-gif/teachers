@@ -71,7 +71,7 @@ async function finish(result){
   const {error}=await supabase.auth.verifyOtp({token_hash:result.token_hash,type:'email'});
   if(error)throw new Error('Your teacher account was found, but secure sign-in could not be completed. Please try again.');
   toast('Sign-in successful. Opening your teacher dashboard…');
-  location.replace('index.html?signin=returning');
+  location.replace('index?signin=returning');
 }
 
 form.addEventListener('submit',async e=>{
