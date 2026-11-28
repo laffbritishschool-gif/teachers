@@ -1,0 +1,44 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/results",
+      "destination": "/results.html"
+    },
+    {
+      "source": "/add-result",
+      "destination": "/add-result.html"
+    },
+    {
+      "source": "/edit-result",
+      "destination": "/edit-result.html"
+    },
+    {
+      "source": "/classes",
+      "destination": "/classes.html"
+    },
+    {
+      "source": "/attendance",
+      "destination": "/attendance.html"
+    },
+    {
+      "source": "/timetable",
+      "destination": "/timetable.html"
+    },
+    {
+      "source": "/announcements",
+      "destination": "/announcements.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/profile.html"
+    }
+  ]
+}
