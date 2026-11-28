@@ -92,7 +92,7 @@ try{
   console.error(e);
   if(user){
     const shell=document.querySelector('#app-shell');
-    shell.dataset.content=`<div class="ann-page"><section class="ann-card ann-empty"><strong>Announcements could not be loaded</strong><p>${esc(e.message||'Please refresh and try again.')}</p><a class="btn" href="announcements.html">Try Again</a></section></div>`;
+    shell.dataset.content=`<div class="ann-page"><section class="ann-card ann-empty"><strong>Announcements could not be loaded</strong><p>${esc(e.message||'Please refresh and try again.')}</p><a class="btn" href="announcements">Try Again</a></section></div>`;
     mountShell(user);
   }
   toast(e.message||'Could not load announcements.','error');
