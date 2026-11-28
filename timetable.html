@@ -21,7 +21,61 @@ const hide=()=>{loader?.classList.add('is-hidden');setTimeout(()=>loader?.remove
 const days=[['Monday',1],['Tuesday',2],['Wednesday',3],['Thursday',4],['Friday',5]];
 const fmtTime=v=>{if(!v)return'';const [h,m]=v.slice(0,5).split(':').map(Number),ap=h>=12?'PM':'AM',hh=h%12||12;return `${hh}:${String(m).padStart(2,'0')} ${ap}`};
 function render(){const classOptions=[...new Map(rows.map(r=>[r.class_id,r.classes])).values()].sort((a,b)=>a.name.localeCompare(b.name));const subjectOptions=[...new Map(rows.map(r=>[r.subject_id,r.subjects])).values()].sort((a,b)=>a.name.localeCompare(b.name));const classes=classOptions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.level?` · ${esc(c.level)}`:''}</option>`).join(''),subjects=subjectOptions.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');const total=rows.length,classesCount=classOptions.length,subjectsCount=subjectOptions.length,daysUsed=new Set(rows.map(r=>r.day_of_week)).size;mountShell(user);const shell=document.querySelector('#app-shell');shell.querySelector('.page-content').innerHTML=`<div class="form-page"><section class="form-hero"><div><span class="hero-kicker">TEACHING SCHEDULE</span><h2>My Timetable</h2><p>${esc(term.name)} · ${esc(term.academic_sessions?.name||'Academic Session')} · Published schedule for your assigned teaching periods.</p></div></section><section class="tt-card"><div class="tt-toolbar"><div class="tt-field"><label for="tt-class">Class</label><select id="tt-class"><option value="">All classes</option>${classes}</select></div><div class="tt-field"><label for="tt-subject">Subject</label><select id="tt-subject"><option value="">All subjects</option>${subjects}</select></div><div class="tt-field"><label for="tt-search">Search</label><input id="tt-search" type="search" placeholder="Search subject, class or room"></div></div><div class="tt-stats"><div class="tt-stat"><b id="stat-periods">${total}</b><span>Teaching periods</span></div><div class="tt-stat"><b>${classesCount}</b><span>Assigned classes</span></div><div class="tt-stat"><b>${subjectsCount}</b><span>Subjects</span></div><div class="tt-stat"><b>${daysUsed}</b><span>Days scheduled</span></div></div><div id="tt-days" class="tt-days"></div><div class="tt-note">Only published timetable entries assigned to your teacher profile are shown here.</div></section></div>`;const draw=()=>{const cls=document.querySelector('#tt-class').value,sub=document.querySelector('#tt-subject').value,q=document.querySelector('#tt-search').value.trim().toLowerCase();const filtered=rows.filter(r=>(!cls||r.class_id===cls)&&(!sub||r.subject_id===sub)&&(!q||`${r.subjects?.name||''} ${r.classes?.name||''} ${r.room||''}`.toLowerCase().includes(q))).sort((a,b)=>a.day_of_week-b.day_of_week||String(a.start_time).localeCompare(String(b.start_time)));document.querySelector('#stat-periods').textContent=filtered.length;document.querySelector('#tt-days').innerHTML=days.map(([name,num])=>{const day=filtered.filter(r=>Number(r.day_of_week)===num);return `<section class="tt-day"><div class="tt-day-head"><strong>${name}</strong><small>${day.length} ${day.length===1?'period':'periods'}</small></div>${day.length?day.map(r=>`<div class="tt-slot"><div class="tt-time">${esc(fmtTime(r.start_time))} – ${esc(fmtTime(r.end_time))}</div><div class="tt-subject">${esc(r.subjects?.name||'Subject')}</div><div class="tt-class">${esc(r.classes?.name||'Class')}${r.classes?.level?` · ${esc(r.classes.level)}`:''}</div><div class="tt-room">${r.room?`Room: ${esc(r.room)}`:'Room not specified'}</div></div>`).join(''):'<div class="tt-empty">No teaching period</div>'}</section>`}).join('')};['#tt-class','#tt-subject'].forEach(s=>document.querySelector(s).addEventListener('change',draw));document.querySelector('#tt-search').addEventListener('input',draw);draw()}
-async function load(){setText('Checking the current academic term…');const{data:t,error:te}=await withTimeout(supabase.from('terms').select('id,name,session_id,academic_sessions(name)').eq('is_current',true).order('starts_on',{ascending:false}).limit(1).maybeSingle(),'Loading the current term');if(te)throw te;if(!t)throw new Error('There is no current academic term configured.');term=t;setText('Loading your published teaching schedule…');const{data:r,error:re}=await withTimeout(supabase.from('timetables').select('id,class_id,session_id,term_id,day_of_week,start_time,end_time,subject_id,teacher_id,room,published,classes(id,name,level),subjects(id,name,code,is_active)').eq('term_id',term.id).eq('teacher_id',user.teacher.id).eq('published',true).order('day_of_week').order('start_time'),'Loading timetable entries');if(re)throw re;rows=(r||[]).filter(x=>x.classes&&x.subjects?.is_active);render()}
+async function load(){
+ setText('Checking your teaching assignments…');
+ const {data:assignments,error:assignmentError}=await withTimeout(
+  supabase.from('class_subjects').select('class_id,subject_id,classes(id,name,level),subjects(id,name,code,is_active)')
+   .eq('teacher_id',user.teacher.id),
+  'Loading your assigned classes and subjects'
+ );
+ if(assignmentError)throw assignmentError;
+ const activeAssignments=(assignments||[]).filter(a=>a.class_id&&a.subject_id);
+ if(!activeAssignments.length){
+  term={name:'Published timetable',academic_sessions:{name:'School schedule'}};
+  rows=[];render();
+  return;
+ }
+ const classIds=[...new Set(activeAssignments.map(a=>a.class_id))];
+ const allowed=new Set(activeAssignments.map(a=>a.class_id+'|'+a.subject_id));
+ setText('Loading published timetable periods…');
+ const {data:published,error:publishedError}=await withTimeout(
+  supabase.from('timetables')
+   .select('id,class_id,session_id,term_id,day_of_week,start_time,end_time,subject_id,teacher_id,room,published,classes(id,name,level),subjects(id,name,code,is_active)')
+   .in('class_id',classIds).eq('published',true)
+   .order('day_of_week',{ascending:true}).order('start_time',{ascending:true}),
+  'Loading published timetable'
+ );
+ if(publishedError)throw publishedError;
+ // Shared school timetables deliberately have no teacher_id. Match periods
+ // against the teacher's class + subject assignments instead of filtering
+ // timetable rows by teacher_id (which excludes every shared timetable row).
+ rows=(published||[]).filter(r=>
+  allowed.has(r.class_id+'|'+r.subject_id) && r.classes && r.subjects
+ );
+ const termIds=[...new Set(rows.map(r=>r.term_id).filter(Boolean))];
+ const sessionIds=[...new Set(rows.map(r=>r.session_id).filter(Boolean))];
+ let termLabel='Published timetable';
+ if(termIds.length){
+  const {data:terms,error:termError}=await withTimeout(
+   supabase.from('terms').select('id,name,session_id').in('id',termIds),
+   'Loading timetable term details'
+  );
+  if(termError)console.warn('Term labels unavailable:',termError);
+  const selected=(terms||[]).find(x=>sessionIds.includes(x.session_id))||(terms||[])[0];
+  if(selected)termLabel=String(selected.name||'Published timetable').replaceAll('_',' ');
+ }
+ let sessionLabel='School schedule';
+ if(sessionIds.length){
+  const {data:sessions,error:sessionError}=await withTimeout(
+   supabase.from('academic_sessions').select('id,name').in('id',sessionIds),
+   'Loading academic session details'
+  );
+  if(sessionError)console.warn('Session labels unavailable:',sessionError);
+  sessionLabel=(sessions||[])[0]?.name||sessionLabel;
+ }
+ term={name:termLabel,academic_sessions:{name:sessionLabel}};
+ render();
+}
 try{user=await requireTeacher();if(user){const{data:teacher,error}=await withTimeout(supabase.from('teachers').select('id,full_name').eq('user_id',user.id).maybeSingle(),'Verifying teacher profile');if(error)throw error;if(!teacher)throw new Error('Teacher profile could not be verified.');user.teacher={...user.teacher,...teacher};await load()}}catch(e){console.error(e);if(user){mountShell(user);document.querySelector('#app-shell .page-content').innerHTML=`<div class="form-page"><section class="score-card"><span class="hero-kicker">MY TIMETABLE</span><h2>Timetable could not be loaded</h2><p style="color:#667085">${esc(e.message||'Please try again.')}</p><a class="btn" href="timetable.html">Try Again</a></section></div>`}toast(e.message||'Could not load the timetable.','error')}finally{hide()}
 </script>
 </body>
