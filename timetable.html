@@ -68,7 +68,7 @@ async function load(){
  term={name:termLabel,academic_sessions:{name:sessionLabel}};
  render();
 }
-try{user=await requireTeacher();if(user){const{data:teacher,error}=await withTimeout(supabase.from('teachers').select('id,full_name').eq('user_id',user.id).maybeSingle(),'Verifying teacher profile');if(error)throw error;if(!teacher)throw new Error('Teacher profile could not be verified.');user.teacher={...user.teacher,...teacher};await load()}}catch(e){console.error(e);if(user){mountShell(user);document.querySelector('#app-shell .page-content').innerHTML=`<div class="form-page"><section class="score-card"><span class="hero-kicker">MY TIMETABLE</span><h2>Timetable could not be loaded</h2><p style="color:#667085">${esc(e.message||'Please try again.')}</p><a class="btn" href="timetable.html">Try Again</a></section></div>`}toast(e.message||'Could not load the timetable.','error')}finally{hide()}
+try{user=await requireTeacher();if(user){const{data:teacher,error}=await withTimeout(supabase.from('teachers').select('id,full_name').eq('user_id',user.id).maybeSingle(),'Verifying teacher profile');if(error)throw error;if(!teacher)throw new Error('Teacher profile could not be verified.');user.teacher={...user.teacher,...teacher};await load()}}catch(e){console.error(e);if(user){mountShell(user);document.querySelector('#app-shell .page-content').innerHTML=`<div class="form-page"><section class="score-card"><span class="hero-kicker">MY TIMETABLE</span><h2>Timetable could not be loaded</h2><p style="color:#667085">${esc(e.message||'Please try again.')}</p><a class="btn" href="timetable">Try Again</a></section></div>`}toast(e.message||'Could not load the timetable.','error')}finally{hide()}
 </script>
 </body>
 </html>
